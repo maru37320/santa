@@ -1,0 +1,22 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{font-family:sans-serif;text-align:center;padding:5vh 4vw}
+#no{font-size:6vw;color:#c0392b}
+#txt{font-size:7vw;margin:4vh 0;padding:3vh;border:3px dashed #888;user-select:all}
+button{font-size:5vw;padding:2vh 6vw;margin:1vh}
+</style></head><body>
+<div id="no">대기 중</div>
+<div id="txt">-</div>
+<div id="wait"></div>
+<button onclick="fetch('/operator/done',{method:'POST'})">✅ 출력 완료</button>
+<script>
+async function tick(){
+ const s=await (await fetch('/state')).json();
+ const q=s.queue;
+ document.getElementById('no').textContent=q.drawing?('카드 #'+q.drawing):'대기 중';
+ document.getElementById('txt').textContent=q.current_text||'-';
+ document.getElementById('wait').textContent='대기 '+q.waiting_count+'장';
+}
+setInterval(tick,1000);tick();
+</script></body></html>
