@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 산타의 포춘쿠키 상담소</title>
+<style>
+  body{margin:0;background:#0b1d33;color:#fff;font-family:'Noto Sans KR',sans-serif;
+       display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;text-align:center}
+  h1{font-size:3vw;margin:0 0 2vh}
+  #status{font-size:4vw;margin:2vh;color:#ffd35c}
+  #heard,#reply{font-size:2.2vw;max-width:80vw;min-height:3em;margin:1vh}
+  #heard{color:#9fd0ff} #reply{color:#fff}
+  .box{margin-top:3vh;font-size:2vw}
+  .num{display:inline-block;background:#c0392b;border-radius:12px;padding:.2em .6em;margin:.2em}
+  .num.draw{background:#27ae60}
+  small{opacity:.6;display:block;margin-top:4vh;font-size:1.3vw}
+</style>
+</head>
+<body>
+<h1>🎅 AI 산타의 포춘쿠키 상담소</h1>
+<div id="status">버튼을 누르고 말해보세요</div>
+<div id="heard"></div>
+<div id="reply"></div>
+<div class="box">
+  <div>카드 작성 중: <span id="drawing">-</span></div>
+  <div>대기 번호: <span id="waiting">-</span></div>
+  <div>완성된 카드: <span id="done">-</span></div>
+</div>
+<small>AI 산타입니다. 음성은 저장되지 않으며, 말한 내용은 AI 서비스로 전송됩니다.</small>
+<script>
+const label={IDLE:"버튼을 누르고 말해보세요",LISTENING:"듣고 있어요... 👂",THINKING:"생각하는 중... 🤔",SPEAKING:"산타가 말하고 있어요 🎄"};
+const nums=(a,c="")=>a&&a.length?a.map(n=>`<span class="num ${c}">${n}</span>`).join(""):"-";
+async function tick(){
+  try{
+    const s=await (await fetch("/state")).json();
+    document.getElementById("status").textContent=label[s.status]||s.status;
+    document.getElementById("heard").textContent=s.heard?`"${s.heard}"`:"";
+    document.getElementById("reply").textContent=s.reply||"";
+    const q=s.queue;
+    document.getElementById("drawing").innerHTML=q.drawing?nums([q.drawing],"draw"):"-";
+    document.getElementById("waiting").innerHTML=nums(q.waiting);
+    document.getElementById("done").innerHTML=nums(q.done,"draw");
+  }catch(e){}
+}
+setInterval(tick,1000);tick();
+</script>
+</body>
+</html>
