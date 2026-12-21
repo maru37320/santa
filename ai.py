@@ -2,7 +2,7 @@ import json
 from openai import OpenAI
 import config
 
-client = OpenAI(api_key=config.OPENAI_API_KEY, timeout=config.API_TIMEOUT_SEC)
+client = OpenAI(api_key=config.OPENAI_API_KEY or "no-key", timeout=config.API_TIMEOUT_SEC)
 
 SYSTEM_PROMPT = f"""
 너는 학교 크리스마스 부스의 'AI 산타'야. 학생과 짧게 대화해.
