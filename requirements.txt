@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+openai
+python-dotenv
+numpy
+soundfile
+sounddevice
+pynput
+pyserial
