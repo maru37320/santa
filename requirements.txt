@@ -7,3 +7,6 @@ soundfile
 sounddevice
 pynput
 pyserial
+scikit-image
+pillow
+skan
