@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 산타</title>
+<style>
+ html,body{margin:0;height:100%;background:linear-gradient(#0b1d33,#16355c);overflow:hidden;
+   font-family:'Noto Sans KR',sans-serif;color:#fff}
+ #wrap{display:flex;flex-direction:column;align-items:center;height:100%}
+ #stage{width:100vw;max-height:58vh;margin-top:2vh;display:flex;justify-content:center}
+ svg{width:92vw;max-height:58vh}
+ #status{font-size:3.2vh;color:#ffd35c;margin:1vh 0}
+ #heard{color:#9fd0ff;font-size:2.4vh;min-height:1.6em;max-width:90vw;text-align:center}
+ #sub{font-size:3.4vh;max-width:90vw;text-align:center;line-height:1.5;min-height:7em;margin-top:1vh}
+ #notice{position:fixed;bottom:1vh;font-size:1.5vh;opacity:.6;width:100%;text-align:center}
+ #snow{position:fixed;inset:0;pointer-events:none}
+ #head{transform-box:fill-box;transform-origin:50% 100%}
+ .talk #head{animation:nod .5s ease-in-out infinite}
+ @keyframes nod{0%,100%{transform:rotate(-1deg) translateY(0)}50%{transform:rotate(1deg) translateY(-3px)}}
+ #body{transform-box:fill-box;transform-origin:50% 100%;animation:breathe 3s ease-in-out infinite}
+ @keyframes breathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.015)}}
+ #arm{transform-box:fill-box;transform-origin:50% 100%;animation:wave 1.4s ease-in-out infinite}
+ .talk #arm{animation-duration:.7s}
+ @keyframes wave{0%,100%{transform:rotate(0)}50%{transform:rotate(-16deg)}}
+ .eye{transform-box:fill-box;transform-origin:50% 50%;transition:transform .07s}
+ .blink .eye{transform:scaleY(.08)}
+ #brows{transition:transform .2s}
+ .listen #brows{transform:translateY(-8px)}
+ #pupils{transition:transform .25s}
+ .think #pupils{transform:translate(6px,-7px)}
+ #pom{transform-box:fill-box;transform-origin:50% 0;animation:pom 2.4s ease-in-out infinite}
+ @keyframes pom{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+</style></head><body>
+<canvas id="snow"></canvas>
+<div id="wrap">
+ <div id="stage">
+ <svg id="santa" viewBox="0 0 400 460">
+  <!-- 몸 -->
+  <g id="body">
+   <ellipse cx="200" cy="415" rx="140" ry="75" fill="#c0392b"/>
+   <rect x="70" y="425" width="260" height="18" rx="9" fill="#1a1a1a"/>
+   <rect x="188" y="425" width="24" height="18" rx="3" fill="#f1c40f"/>
+   <circle cx="200" cy="370" r="7" fill="#f1c40f"/>
+   <!-- 손 흔드는 팔 -->
+   <g id="arm"><ellipse cx="62" cy="360" rx="30" ry="48" fill="#c0392b"/>
+    <circle cx="56" cy="308" r="22" fill="#f5cba7"/></g>
+  </g>
+  <g id="head">
+   <!-- 수염 -->
+   <path d="M88 195 Q80 350 200 372 Q320 350 312 195 Z" fill="#fff"/>
+   <!-- 얼굴 -->
+   <circle cx="200" cy="180" r="78" fill="#f5cba7"/>
+   <circle cx="148" cy="200" r="15" fill="#f1948a" opacity=".55"/>
+   <circle cx="252" cy="200" r="15" fill="#f1948a" opacity=".55"/>
+   <!-- 눈 -->
+   <g id="eyes">
+    <ellipse class="eye" cx="166" cy="170" rx="10" ry="13" fill="#fff"/>
+    <ellipse class="eye" cx="234" cy="170" rx="10" ry="13" fill="#fff"/>
+    <g id="pupils">
+     <ellipse class="eye" cx="166" cy="172" rx="6" ry="9" fill="#222"/>
+     <ellipse class="eye" cx="234" cy="172" rx="6" ry="9" fill="#222"/>
+    </g>
+   </g>
+   <!-- 눈썹 -->
+   <g id="brows">
+    <path d="M146 146 Q166 134 188 146" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <path d="M212 146 Q234 134 254 146" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round"/>
+   </g>
+   <!-- 코 -->
+   <circle cx="200" cy="198" r="14" fill="#e8998d"/>
+   <!-- 입 (수염 뒤에 두고 콧수염을 위에) -->
+   <g id="mouthg">
+    <ellipse id="mouth" cx="200" cy="244" rx="20" ry="4" fill="#6b1a1a"/>
+    <ellipse id="tongue" cx="200" cy="248" rx="10" ry="0" fill="#e57373"/>
+   </g>
+   <!-- 콧수염 -->
+   <path d="M200 208 Q155 200 135 232 Q172 244 200 222 Q228 244 265 232 Q245 200 200 208Z" fill="#fff"/>
+   <!-- 모자 -->
+   <path d="M114 128 Q120 10 232 22 Q290 40 288 128 Q200 108 114 128Z" fill="#c0392b"/>
+   <rect x="104" y="116" width="192" height="30" rx="15" fill="#fff"/>
+   <g id="pom"><circle cx="238" cy="24" r="17" fill="#fff"/></g>
+  </g>
+ </svg>
+ </div>
+ <div id="status">버튼을 누르고 말해보세요</div>
+ <div id="heard"></div>
+ <div id="sub"></div>
+</div>
+<div id="notice">AI 산타입니다. 음성은 저장되지 않으며, 말한 내용은 AI 서비스로 전송됩니다.</div>
+<script>
+const $=id=>document.getElementById(id);
+const santa=$('santa'),mouth=$('mouth'),tongue=$('tongue');
+const label={IDLE:"버튼을 누르고 말해보세요",LISTENING:"듣고 있어요... 👂",THINKING:"생각하는 중... 🤔",SPEAKING:"산타가 말하고 있어요 🎄"};
+let status="IDLE",testMode=false;
+
+function applyClass(){
+  santa.classList.toggle('talk',status==="SPEAKING");
+  santa.classList.toggle('listen',status==="LISTENING");
+  santa.classList.toggle('think',status==="THINKING");
+}
+
+// 입 움직임
+let open=0,target=0;
+setInterval(()=>{target=status==="SPEAKING"?(Math.random()<.2?0.05:.3+Math.random()*.7):0},120);
+(function loop(){
+  open+=(target-open)*.4;
+  mouth.setAttribute('ry',4+open*24);
+  mouth.setAttribute('rx',20+open*8);
+  tongue.setAttribute('ry',open*10);
+  requestAnimationFrame(loop);
+})();
+
+// 눈 깜빡임
+(function blink(){
+  santa.classList.add('blink');
+  setTimeout(()=>santa.classList.remove('blink'),130);
+  setTimeout(blink,2500+Math.random()*2500);
+})();
+
+// 서버 상태
+async function tick(){
+  if(testMode)return;
+  try{
+    const s=await (await fetch('/state')).json();
+    status=s.status;
+    $('status').textContent=label[status]||status;
+    $('heard').textContent=s.heard?`"${s.heard}"`:"";
+    $('sub').textContent=s.reply||"";
+    applyClass();
+  }catch(e){}
+}
+setInterval(tick,300);tick();
+
+// 테스트 모드: 키보드 1~4 (서버 없이 모양 확인)
+addEventListener('keydown',e=>{
+  const m={1:"IDLE",2:"LISTENING",3:"THINKING",4:"SPEAKING"};
+  if(m[e.key]){
+    testMode=true;status=m[e.key];
+    $('status').textContent=label[status];
+    $('sub').textContent=status==="SPEAKING"?"호호호, 메리 크리스마스! 오늘도 충분히 잘하고 있어요.":"";
+    applyClass();
+  }
+});
+// 폰 테스트: 화면을 탭할 때마다 상태 순환
+let ti=0;addEventListener('click',()=>{
+  const order=["IDLE","LISTENING","THINKING","SPEAKING"];
+  testMode=true;status=order[ti++%4];
+  $('status').textContent=label[status];
+  $('sub').textContent=status==="SPEAKING"?"호호호, 메리 크리스마스! 오늘도 충분히 잘하고 있어요.":"";
+  applyClass();
+});
+
+// 눈송이
+const cv=$('snow'),cx=cv.getContext('2d');
+function rs(){cv.width=innerWidth;cv.height=innerHeight}rs();addEventListener('resize',rs);
+const fl=Array.from({length:80},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*3+1,v:Math.random()+.5}));
+(function snow(){cx.clearRect(0,0,cv.width,cv.height);cx.fillStyle='rgba(255,255,255,.8)';
+ fl.forEach(f=>{f.y+=f.v;f.x+=Math.sin(f.y/40)*.4;if(f.y>cv.height){f.y=-5;f.x=Math.random()*cv.width}
+ cx.beginPath();cx.arc(f.x,f.y,f.r,0,7);cx.fill()});requestAnimationFrame(snow)})();
+</script></body></html>
